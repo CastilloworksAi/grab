@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# grab — download any video or audio from the internet with one short word.
+#
+# A friendly wrapper around yt-dlp + ffmpeg. No flags to memorize.
+#
+#   grab <url>                 best-quality video into the current folder
+#   grab audio <url>           just the audio, as an .mp3
+#   grab <url> --to ~/Videos   choose where it lands
+#   grab list <url>            show available formats (don't download)
+#   grab --check               verify yt-dlp + ffmpeg are installed
+#   grab --print-cmd <url>     print the yt-dlp command instead of running it
+#   grab --help / --version
+#
+# Part of: https://github.com/CastilloworksAi/grab   (MIT)
+set -euo pipefail
+
+GRAB_VERSION="1.0.0"
+YTDLP="${GRAB_YTDLP:-yt-dlp}"
+
+c_reset=$'\033[0m'; c_dim=$'\033[2m'; c_grn=$'\033[32m'; c_red=$'\033[31m'; c_cyn=$'\033[36m'
+
+say()  { printf '%s\n' "$*"; }
+info() { printf '%s%s%s\n' "$c_cyn" "$*" "$c_reset"; }
+ok()   { printf '%s✓%s %s\n' "$c_grn" "$c_reset" "$*"; }
+die()  { printf '%s✗%s %s\n' "$c_red" "$c_reset" "$*" >&2; exit 1; }
+
+usage() {
+  sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+check_deps() {
+  local missing=0
+  if have "$YTDLP"; then ok "yt-dlp found ($("$YTDLP" --version 2>/dev/null | head -1))"
+  else printf '%s✗%s yt-dlp missing\n' "$c_red" "$c_reset"; missing=1; fi
+  if have ffmpeg; then ok "ffmpeg found"
+  else printf '%s✗%s ffmpeg missing (needed for audio + merging)\n' "$c_red" "$c_reset"; missing=1; fi
+  if [[ $missing -eq 1 ]]; then
+    say ""
+    say "Run ${c_dim}./install.sh${c_reset} to install what's missing."
+    return 1
+  fi
+  ok "you're good to grab."
+}
+
+# Build the yt-dlp argv for a given mode/url/dest. Emits one arg per line.
+build_cmd() {
+  local mode="$1" url="$2" dest="$3"
+  printf '%s\n' "$YTDLP"
+  case "$mode" in
+    video)
+      printf '%s\n' "-f" "bv*+ba/b" "--merge-output-format" "mp4"
+      ;;
+    audio)
+      printf '%s\n' "-x" "--audio-format" "mp3" "--audio-quality" "0"
+      ;;
+    list)
+      printf '%s\n' "-F"
+      printf '%s\n' "$url"
+      return 0
+      ;;
+  esac
+  # common, quality-of-life flags
+  printf '%s\n' "--no-playlist" "--restrict-filenames" "--progress"
+  if [[ -n "$dest" ]]; then
+    printf '%s\n' "-o" "${dest%/}/%(title)s.%(ext)s"
+  else
+    printf '%s\n' "-o" "%(title)s.%(ext)s"
+  fi
+  printf '%s\n' "$url"
+}
+
+main() {
+  local mode="video" url="" dest="" print_only=0
+
+  [[ $# -eq 0 ]] && { usage; exit 0; }
+
+  # leading subcommands / global flags
+  case "${1:-}" in
+    -h|--help)    usage; exit 0 ;;
+    -V|--version) say "grab $GRAB_VERSION"; exit 0 ;;
+    --check)      check_deps; exit $? ;;
+    audio)        mode="audio"; shift ;;
+    list)         mode="list";  shift ;;
+    --print-cmd)  print_only=1; shift ;;
+  esac
+
+  # remaining args: url + optional --to DEST
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --to) dest="${2:?--to needs a path}"; shift 2 ;;
+      --print-cmd) print_only=1; shift ;;
+      -*)   die "unknown option: $1" ;;
+      *)    url="$1"; shift ;;
+    esac
+  done
+
+  [[ -z "$url" ]] && die "no URL given. Try: grab <url>"
+
+  # collect argv
+  mapfile -t argv < <(build_cmd "$mode" "$url" "$dest")
+
+  if [[ $print_only -eq 1 ]]; then
+    printf '%q ' "${argv[@]}"; printf '\n'
+    exit 0
+  fi
+
+  have "$YTDLP" || die "yt-dlp not installed. Run ./install.sh first (or: grab --check)."
+  info "grabbing ($mode): $url"
+  "${argv[@]}"
+  ok "done."
+}
+
+main "$@"
