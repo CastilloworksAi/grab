@@ -47,7 +47,9 @@ ok "linked grab -> $BINDIR/grab"
 
 case ":$PATH:" in
   *":$BINDIR:"*) ok "$BINDIR is on your PATH" ;;
-  *) printf '\nAdd this to your shell rc:\n  export PATH="%s:$PATH"\n' "$BINDIR" ;;
+  *)
+    # shellcheck disable=SC2016  # the literal $PATH is intentional in this hint
+    printf '\nAdd this to your shell rc:\n  export PATH="%s:$PATH"\n' "$BINDIR" ;;
 esac
 
 if [[ $DRYRUN -eq 0 ]]; then
