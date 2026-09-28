@@ -16,7 +16,7 @@ grab https://vimeo.com/... --to ~/Videos        # choose where it lands
 grab list https://www.youtube.com/watch?v=...   # see formats, download nothing
 ```
 
-That's the whole tool. It works on **1000+ sites** (anything yt-dlp supports —
+That's the whole tool. It works on **1000+ sites** (anything yt-dlp supports:
 YouTube, Vimeo, SoundCloud, Twitter/X, TikTok, Reddit, and on and on).
 
 ---
@@ -30,7 +30,7 @@ cd grab
 grab --check        # confirm you're good
 ```
 
-The installer is **idempotent** — safe to re-run. It uses `pipx`/`pip` for
+The installer is **idempotent**, safe to re-run. It uses `pipx`/`pip` for
 yt-dlp (so you get the newest version) and your system package manager for
 ffmpeg. Supports apt, brew, dnf, and pacman.
 
@@ -61,7 +61,7 @@ grab https://vimeo.com/12345 --to ~/Projects/edit/footage
 
 ## How it works
 
-`grab` doesn't reinvent anything — it just gives `yt-dlp` sane defaults so you
+`grab` doesn't reinvent anything. It just gives `yt-dlp` sane defaults so you
 never have to look up flags again:
 
 - **Video:** `-f bv*+ba/b` (best video + best audio, fall back to best single
@@ -77,7 +77,7 @@ executing it.
 
 Downloading content you don't have rights to may violate a site's terms of
 service or copyright law where you live. Use `grab` for things you're allowed
-to download — your own uploads, Creative Commons media, content with an explicit
+to download: your own uploads, Creative Commons media, content with an explicit
 download option, public-domain works. **You're responsible for what you grab.**
 
 ## Troubleshooting
@@ -90,7 +90,7 @@ download option, public-domain works. **You're responsible for what you grab.**
 ## Development
 
 ```bash
-bash tests/test.sh   # full suite — no network, no GPU, no yt-dlp required
+bash tests/test.sh   # full suite: no network, no GPU, no yt-dlp required
 ```
 
 The suite mocks yt-dlp/ffmpeg and asserts on the command `grab` *would* run, so
@@ -98,4 +98,4 @@ it's fast and deterministic. CI also runs `shellcheck`.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
